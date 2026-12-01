@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบจัดการข้อมูลนักศึกษา</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f5f9; --surface:#fff; --surface-2:#f8fafc; --text:#1e293b; --muted:#64748b; --line:#e2e8f0;
+  --primary:#2563eb; --primary-ink:#fff; --primary-soft:#dbeafe;
+  --ok:#16a34a; --ok-soft:#dcfce7; --warn:#d97706; --warn-soft:#fef3c7; --bad:#dc2626; --bad-soft:#fee2e2;
+  --info:#7c3aed; --info-soft:#ede9fe; --shadow:0 1px 2px rgba(15,23,42,.06),0 4px 16px rgba(15,23,42,.05);
+  --radius:12px;
+}
+:root[data-theme="dark"]{
+  --bg:#0b1120; --surface:#131c2e; --surface-2:#1a2438; --text:#e2e8f0; --muted:#94a3b8; --line:#263249;
+  --primary:#3b82f6; --primary-soft:#1e3a5f; --ok-soft:#14361f; --warn-soft:#3d2a07; --bad-soft:#3f1414; --info-soft:#2e1f55;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'IBM Plex Sans Thai',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+header h1{margin:0;font-size:22px;font-weight:700}
+header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.sm{padding:4px 9px;font-size:13px}
+.icon{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--surface);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.stat .k{color:var(--muted);font-size:13px}
+.stat .v{font-size:26px;font-weight:700;margin-top:2px}
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.grid2>*{min-width:0}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+
+.toolbar{display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:12px}
+@media (max-width:700px){.toolbar{grid-template-columns:1fr}}
+.search{position:relative}
+.search input{width:100%;padding:9px 12px 9px 36px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+.search .icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+select,.field input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+input:focus,select:focus{outline:2px solid var(--primary);outline-offset:-1px}
+
+.bulkbar{display:none;align-items:center;gap:10px;background:var(--primary-soft);padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:14px}
+.bulkbar.show{display:flex}
+
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;min-width:860px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{background:var(--surface-2);font-size:13px;color:var(--muted);font-weight:600;user-select:none;white-space:nowrap}
+th.sort{cursor:pointer}
+th.sort:hover{color:var(--text)}
+th .arr{opacity:.35;margin-left:4px}
+th.active .arr{opacity:1;color:var(--primary)}
+tbody tr:hover{background:var(--surface-2)}
+tbody tr.sel{background:var(--primary-soft)}
+td.num{font-variant-numeric:tabular-nums}
+td .sub{color:var(--muted);font-size:12.5px}
+.actions{white-space:nowrap;text-align:right}
+mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}
+:root[data-theme="dark"] mark{background:#854d0e}
+
+.badge{display:inline-block;white-space:nowrap;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:600}
+.b-active{background:var(--ok-soft);color:var(--ok)}
+.b-graduated{background:var(--info-soft);color:var(--info)}
+.b-leave{background:var(--warn-soft);color:var(--warn)}
+.b-dropped{background:var(--bad-soft);color:var(--bad)}
+.gpa{font-weight:600}
+.gpa.hi{color:var(--ok)} .gpa.mid{color:var(--text)} .gpa.lo{color:var(--bad)}
+
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.pages{display:flex;gap:4px;flex-wrap:wrap}
+.pages button{min-width:34px;padding:5px 8px;border:1px solid var(--line);background:var(--surface);border-radius:6px;cursor:pointer}
+.pages button.cur{background:var(--primary);border-color:var(--primary);color:#fff}
+.pages button:disabled{opacity:.4;cursor:default}
+
+.empty{text-align:center;padding:40px 10px;color:var(--muted)}
+.skel{height:14px;border-radius:6px;background:linear-gradient(90deg,var(--surface-2),var(--line),var(--surface-2));background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar .lbl{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:3px}
+.bar .track{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.bar .fill{height:100%;background:var(--primary);border-radius:99px;transition:width .4s}
+.card h3{margin:0 0 12px;font-size:15px}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:50;overflow-y:auto}
+.overlay.show{display:flex}
+.modal{background:var(--surface);border-radius:14px;width:100%;max-width:620px;box-shadow:0 20px 60px rgba(0,0,0,.25);animation:pop .15s ease-out}
+.modal.sm{max-width:420px}
+@keyframes pop{from{transform:translateY(8px);opacity:0}}
+.modal-h{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal-h h2{margin:0;font-size:18px}
+.modal-b{padding:18px 20px}
+.modal-f{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+@media (max-width:560px){.form{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:4px}
+.field.full{grid-column:1/-1}
+.field label{font-size:13.5px;font-weight:500}
+.field label .req{color:var(--bad)}
+.field input,.field select{width:100%}
+.field.err input,.field.err select{border-color:var(--bad)}
+.field .msg{color:var(--bad);font-size:12.5px;min-height:0}
+.detail{display:grid;grid-template-columns:140px 1fr;gap:8px 12px;margin:0}
+.detail dt{color:var(--muted)} .detail dd{margin:0;font-weight:500}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:24px;text-align:center;color:var(--muted);cursor:pointer}
+.drop.over{border-color:var(--primary);background:var(--primary-soft)}
+.hint{font-size:12.5px;color:var(--muted)}
+pre.sample{background:var(--surface-2);padding:10px;border-radius:8px;font-size:12px;overflow-x:auto}
+
+/* toast */
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:100;max-width:calc(100vw - 32px)}
+.toast{background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);font-size:14px;animation:pop .2s;display:flex;gap:8px;align-items:center}
+.toast.err{background:var(--bad);color:#fff}
+.toast.ok{background:var(--ok);color:#fff}
+kbd{font-family:inherit;font-size:11.5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface-2)}
+.err-box{background:var(--bad-soft);color:var(--bad);padding:12px 14px;border-radius:8px;margin-bottom:12px;display:none}
+.err-box.show{display:block}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>ระบบจัดการข้อมูลนักศึกษา</h1>
+      <p>เพิ่ม · ค้นหา · แก้ไข · ลบ · นำเข้า/ส่งออก CSV &nbsp;—&nbsp; ปุ่มลัด <kbd>/</kbd> ค้นหา <kbd>N</kbd> เพิ่มใหม่ <kbd>Esc</kbd> ปิด</p>
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="themeBtn" title="สลับโหมดมืด/สว่าง"><svg class="icon"><use href="#i-moon"/></svg></button>
+      <button class="btn" id="reloadBtn"><svg class="icon"><use href="#i-refresh"/></svg>รีเฟรช</button>
+      <button class="btn primary" id="addBtn"><svg class="icon"><use href="#i-plus"/></svg>เพิ่มนักศึกษา</button>
+    </div>
+  </header>
+
+  <div class="err-box" id="errBox"></div>
+
+  <section class="stats" id="stats">
+    <div class="stat"><div class="k">นักศึกษาทั้งหมด</div><div class="v" id="sTotal">–</div></div>
+    <div class="stat"><div class="k">กำลังศึกษา</div><div class="v" id="sActive" style="color:var(--ok)">–</div></div>
+    <div class="stat"><div class="k">สำเร็จการศึกษา</div><div class="v" id="sGrad" style="color:var(--info)">–</div></div>
+    <div class="stat"><div class="k">GPA เฉลี่ย</div><div class="v" id="sGpa">–</div></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="toolbar">
+        <div class="search">
+          <svg class="icon"><use href="#i-search"/></svg>
+          <input id="q" placeholder="ค้นหาชื่อ, รหัส, อีเมล, เบอร์โทร..." autocomplete="off">
+        </div>
+        <div class="row">
+          <button class="btn" id="importBtn"><svg class="icon"><use href="#i-up"/></svg>นำเข้า</button>
+          <button class="btn" id="exportBtn"><svg class="icon"><use href="#i-down"/></svg>ส่งออก CSV</button>
+          <button class="btn" id="printBtn" title="พิมพ์รายงาน"><svg class="icon"><use href="#i-print"/></svg></button>
+        </div>
+      </div>
+      <div class="filters">
+        <select id="fMajor"><option value="">ทุกสาขา</option></select>
+        <select id="fYear">
+          <option value="">ทุกชั้นปี</option>
+          <option value="1">ปี 1</option><option value="2">ปี 2</option><option value="3">ปี 3</option><option value="4">ปี 4</option><option value="5+">ปี 5 ขึ้นไป</option>
+        </select>
+        <select id="fStatus">
+          <option value="">ทุกสถานะ</option>
+          <option value="active">กำลังศึกษา</option><option value="graduated">สำเร็จการศึกษา</option>
+          <option value="leave">ลาพักการศึกษา</option><option value="dropped">พ้นสภาพ</option>
+        </select>
+        <select id="fGpa">
+          <option value="">ทุกช่วง GPA</option>
+          <option value="3.5-4">3.50 – 4.00</option><option value="3-3.49">3.00 – 3.49</option>
+          <option value="2-2.99">2.00 – 2.99</option><option value="0-1.99">ต่ำกว่า 2.00</option>
+        </select>
+        <button class="btn ghost sm" id="clearFilters">ล้างตัวกรอง</button>
+      </div>
+
+      <div class="bulkbar" id="bulkbar">
+        <span id="bulkCount">เลือก 0 รายการ</span>
+        <button class="btn sm" id="bulkExport">ส่งออกที่เลือก</button>
+        <button class="btn danger sm" id="bulkDelete"><svg class="icon"><use href="#i-trash"/></svg>ลบที่เลือก</button>
+        <button class="btn ghost sm" id="bulkClear">ยกเลิก</button>
+      </div>
+
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px"><input type="checkbox" id="checkAll" aria-label="เลือกทั้งหมด"></th>
+              <th class="sort" data-k="student_code">รหัส<span class="arr">↕</span></th>
+              <th class="sort" data-k="name">ชื่อ-นามสกุล<span class="arr">↕</span></th>
+              <th class="sort" data-k="major">สาขา<span class="arr">↕</span></th>
+              <th class="sort" data-k="year_level">ชั้นปี<span class="arr">↕</span></th>
+              <th class="sort" data-k="gpa">GPA<span class="arr">↕</span></th>
+              <th class="sort" data-k="status">สถานะ<span class="arr">↕</span></th>
+              <th style="text-align:right">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="pager">
+        <div class="row">
+          <span id="info">–</span>
+          <select id="pageSize" aria-label="จำนวนต่อหน้า">
+            <option>5</option><option selected>10</option><option>20</option><option>50</option>
+          </select>
+          <span>ต่อหน้า</span>
+        </div>
+        <div class="pages" id="pages"></div>
+      </div>
+    </section>
+
+    <aside>
+      <section class="card">
+        <h3>จำนวนนักศึกษาแยกตามสาขา</h3>
+        <div class="bars" id="barMajor"></div>
+      </section>
+      <section class="card">
+        <h3>จำนวนนักศึกษาแยกตามชั้นปี</h3>
+        <div class="bars" id="barYear"></div>
+      </section>
+      <section class="card">
+        <h3>GPA สูงสุด 5 อันดับ</h3>
+        <div id="top5"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<!-- ฟอร์มเพิ่ม/แก้ไข -->
+<div class="overlay" id="formModal">
+  <form class="modal" id="form" novalidate>
+    <div class="modal-h"><h2 id="formTitle">เพิ่มนักศึกษา</h2><button type="button" class="btn ghost" data-close><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="modal-b">
+      <div class="form">
+        <div class="field"><label for="f_code">รหัสนักศึกษา</label><input id="f_code" name="student_code" maxlength="20" placeholder="เช่น 67020511"><div class="msg"></div></div>
+        <div class="field"><label for="f_status">สถานะ</label>
+          <select id="f_status" name="status">
+            <option value="active">กำลังศึกษา</option><option value="graduated">สำเร็จการศึกษา</option>
+            <option value="leave">ลาพักการศึกษา</option><option value="dropped">พ้นสภาพ</option>
+          </select><div class="msg"></div></div>
+        <div class="field full"><label for="f_name">ชื่อ-นามสกุล <span class="req">*</span></label><input id="f_name" name="name" maxlength="100"><div class="msg"></div></div>
+        <div class="field"><label for="f_email">อีเมล <span class="req">*</span></label><input id="f_email" name="email" type="email" maxlength="100"><div class="msg"></div></div>
+        <div class="field"><label for="f_phone">เบอร์โทร</label><input id="f_phone" name="phone" maxlength="20" placeholder="08xxxxxxxx"><div class="msg"></div></div>
+        <div class="field full"><label for="f_major">สาขา</label><input id="f_major" name="major" list="majorList" maxlength="100"><datalist id="majorList"></datalist><div class="msg"></div></div>
+        <div class="field"><label for="f_year">ชั้นปี</label>
+          <select id="f_year" name="year_level"><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select><div class="msg"></div></div>
+        <div class="field"><label for="f_gpa">GPA</label><input id="f_gpa" name="gpa" type="number" min="0" max="4" step="0.01" placeholder="0.00 – 4.00"><div class="msg"></div></div>
+      </div>
+    </div>
+    <div class="modal-f">
+      <button type="button" class="btn" data-close>ยกเลิก</button>
+      <button type="submit" class="btn primary" id="saveBtn">บันทึก</button>
+    </div>
+  </form>
+</div>
+
+<!-- ดูรายละเอียด -->
+<div class="overlay" id="viewModal">
+  <div class="modal">
+    <div class="modal-h"><h2>รายละเอียดนักศึกษา</h2><button class="btn ghost" data-close><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="modal-b"><dl class="detail" id="detail"></dl></div>
+    <div class="modal-f">
+      <button class="btn" id="viewDelete"><svg class="icon"><use href="#i-trash"/></svg>ลบ</button>
+      <button class="btn primary" id="viewEdit"><svg class="icon"><use href="#i-edit"/></svg>แก้ไข</button>
+    </div>
+  </div>
+</div>
+
+<!-- ยืนยัน -->
+<div class="overlay" id="confirmModal">
+  <div class="modal sm">
+    <div class="modal-h"><h2 id="cTitle">ยืนยัน</h2></div>
+    <div class="modal-b" id="cBody"></div>
+    <div class="modal-f">
+      <button class="btn" data-close>ยกเลิก</button>
+      <button class="btn danger" id="cOk">ลบ</button>
+    </div>
+  </div>
+</div>
+
+<!-- นำเข้า CSV -->
+<div class="overlay" id="importModal">
+  <div class="modal">
+    <div class="modal-h"><h2>นำเข้าข้อมูลจาก CSV</h2><button class="btn ghost" data-close><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="modal-b">
+      <label class="drop" id="drop">
+        <input type="file" id="fileInput" accept=".csv,text/csv" hidden>
+        <div><b>ลากไฟล์ CSV มาวาง</b> หรือคลิกเพื่อเลือกไฟล์</div>
+      </label>
+      <p class="hint">แถวแรกต้องเป็นหัวคอลัมน์ ใช้ชื่อแบบนี้ (ภาษาไทยหรืออังกฤษก็ได้) — ต้องมีอย่างน้อย ชื่อ กับ อีเมล:</p>
+      <pre class="sample">student_code,name,email,phone,major,year_level,gpa,status
+67020999,ทดสอบ นำเข้า,test@example.com,0800000000,วิทยาการคอมพิวเตอร์,1,3.25,active</pre>
+      <p class="hint">เคล็ดลับ: กด “ส่งออก CSV” ก่อน จะได้ไฟล์ตัวอย่างที่หัวคอลัมน์ถูกต้อง</p>
+      <div id="importPreview"></div>
+    </div>
+    <div class="modal-f">
+      <button class="btn" data-close>ยกเลิก</button>
+      <button class="btn primary" id="importGo" disabled>นำเข้า</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+const API = '/api/students';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+const STATUS = { active:'กำลังศึกษา', graduated:'สำเร็จการศึกษา', leave:'ลาพักการศึกษา', dropped:'พ้นสภาพ' };
+const FIELDS = [
+  ['student_code','รหัสนักศึกษา'],['name','ชื่อ-นามสกุล'],['email','อีเมล'],['phone','เบอร์โทร'],
+  ['major','สาขา'],['year_level','ชั้นปี'],['gpa','GPA'],['status','สถานะ']
+];
+
+const state = {
+  all: [], view: [], page: 1, size: 10,
+  sortKey: 'id', sortDir: 'desc', selected: new Set(), editingId: null, importRows: []
+};
+
+/* ---------- ตัวช่วย ---------- */
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function hl(text, q){
+  const t = esc(text); if (!q) return t;
+  const qq = esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return t.replace(new RegExp(qq, 'gi'), m => `<mark>${m}</mark>`);
+}
+function fmtGpa(g){ return g === null || g === undefined || g === '' ? '–' : Number(g).toFixed(2); }
+function gpaClass(g){ if (g === null || g === undefined) return ''; g = Number(g); return g >= 3.25 ? 'hi' : g < 2 ? 'lo' : 'mid'; }
+function fmtDate(d){ if (!d) return '–'; const x = new Date(d); return isNaN(x) ? '–' : x.toLocaleString('th-TH', { dateStyle:'medium', timeStyle:'short' }); }
+function toast(msg, type=''){
+  const el = document.createElement('div'); el.className = 'toast ' + type; el.textContent = msg;
+  $('#toasts').appendChild(el); setTimeout(() => el.remove(), 3200);
+}
+async function api(url, opt = {}){
+  const res = await fetch(url, { headers: { 'Content-Type':'application/json' }, ...opt });
+  let data = null; try { data = await res.json(); } catch {}
+  if (!res.ok) throw new Error((data && data.error) || `เกิดข้อผิดพลาด (${res.status})`);
+  return data;
+}
+function debounce(fn, ms){ let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+/* ---------- โหลดข้อมูล ---------- */
+async function load(){
+  $('#errBox').classList.remove('show');
+  $('#tbody').innerHTML = Array.from({length:5}, () =>
+    `<tr>${Array.from({length:8}, () => '<td><div class="skel"></div></td>').join('')}</tr>`).join('');
+  try {
+    state.all = await api(API);
+    const ids = new Set(state.all.map(r => r.id));
+    state.selected.forEach(id => { if (!ids.has(id)) state.selected.delete(id); });
+    fillMajors(); render();
+  } catch (e) {
+    $('#tbody').innerHTML = `<tr><td colspan="8" class="empty">โหลดข้อมูลไม่ได้<br><button class="btn sm" onclick="load()" style="margin-top:8px">ลองใหม่</button></td></tr>`;
+    $('#errBox').innerHTML = `<b>เชื่อมต่อฐานข้อมูลไม่ได้:</b> ${esc(e.message)}<br><span class="hint" style="color:inherit">ถ้าเพิ่งเปิดครั้งแรก ฐานข้อมูลฟรีอาจกำลังตื่นจากการพัก — รอ 1 นาทีแล้วกด “ลองใหม่”</span>`;
+    $('#errBox').classList.add('show');
+  }
+}
+
+function fillMajors(){
+  const majors = [...new Set(state.all.map(r => r.major).filter(Boolean))].sort((a,b) => a.localeCompare(b,'th'));
+  const cur = $('#fMajor').value;
+  $('#fMajor').innerHTML = '<option value="">ทุกสาขา</option>' + majors.map(m => `<option>${esc(m)}</option>`).join('');
+  if (majors.includes(cur)) $('#fMajor').value = cur;
+  $('#majorList').innerHTML = majors.map(m => `<option value="${esc(m)}">`).join('');
+}
+
+/* ---------- กรอง / เรียง / แบ่งหน้า ---------- */
+function applyFilters(){
+  const q = $('#q').value.trim().toLowerCase();
+  const major = $('#fMajor').value, year = $('#fYear').value, status = $('#fStatus').value, gpa = $('#fGpa').value;
+  let rows = state.all.filter(r => {
+    if (q && ![r.student_code, r.name, r.email, r.phone, r.major].some(v => String(v ?? '').toLowerCase().includes(q))) return false;
+    if (major && r.major !== major) return false;
+    if (year) { const y = Number(r.year_level); if (year === '5+' ? !(y >= 5) : y !== Number(year)) return false; }
+    if (status && r.status !== status) return false;
+    if (gpa) {
+      if (r.gpa === null || r.gpa === undefined) return false;
+      const [lo, hi] = gpa.split('-').map(Number); const g = Number(r.gpa);
+      if (g < lo || g > hi) return false;
+    }
+    return true;
+  });
+  const { sortKey:k, sortDir:d } = state, m = d === 'asc' ? 1 : -1;
+  rows.sort((a,b) => {
+    const x = a[k], y = b[k];
+    if (x === null || x === undefined || x === '') return 1;
+    if (y === null || y === undefined || y === '') return -1;
+    if (typeof x === 'number' || k === 'gpa' || k === 'year_level' || k === 'id') return (Number(x) - Number(y)) * m;
+    return String(x).localeCompare(String(y), 'th') * m;
+  });
+  state.view = rows;
+  store.set('crud.filters', { q:$('#q').value, major, year, status, gpa, size:state.size, sortKey:k, sortDir:d });
+}
+
+function render(){
+  applyFilters();
+  const total = state.view.length, pages = Math.max(1, Math.ceil(total / state.size));
+  if (state.page > pages) state.page = pages;
+  const start = (state.page - 1) * state.size;
+  const rows = state.view.slice(start, start + state.size);
+  const q = $('#q').value.trim();
+
+  $('#tbody').innerHTML = rows.length ? rows.map(r => `
+    <tr class="${state.selected.has(r.id) ? 'sel' : ''}">
+      <td><input type="checkbox" class="rowchk" data-id="${r.id}" ${state.selected.has(r.id) ? 'checked' : ''} aria-label="เลือก"></td>
+      <td class="num">${hl(r.student_code || '–', q)}</td>
+      <td><div>${hl(r.name, q)}</div><div class="sub">${hl(r.email, q)}</div></td>
+      <td>${hl(r.major || '–', q)}</td>
+      <td class="num">${r.year_level ?? '–'}</td>
+      <td class="num"><span class="gpa ${gpaClass(r.gpa)}">${fmtGpa(r.gpa)}</span></td>
+      <td><span class="badge b-${esc(r.status)}">${STATUS[r.status] || esc(r.status)}</span></td>
+      <td class="actions">
+        <button class="btn ghost sm" data-act="view" data-id="${r.id}" title="ดู"><svg class="icon"><use href="#i-eye"/></svg></button>
+        <button class="btn ghost sm" data-act="edit" data-id="${r.id}" title="แก้ไข"><svg class="icon"><use href="#i-edit"/></svg></button>
+        <button class="btn ghost sm" data-act="del" data-id="${r.id}" title="ลบ" style="color:var(--bad)"><svg class="icon"><use href="#i-trash"/></svg></button>
+      </td>
+    </tr>`).join('')
+    : `<tr><td colspan="8" class="empty">${state.all.length ? 'ไม่พบข้อมูลที่ตรงกับการค้นหา' : 'ยังไม่มีข้อมูล — กด “เพิ่มนักศึกษา” เพื่อเริ่มต้น'}</td></tr>`;
+
+  $('#info').textContent = total ? `แสดง ${start + 1}–${start + rows.length} จาก ${total} รายการ` : 'ไม่มีรายการ';
+  renderPages(pages);
+  $$('th.sort').forEach(th => {
+    const on = th.dataset.k === state.sortKey;
+    th.classList.toggle('active', on);
+    th.querySelector('.arr').textContent = on ? (state.sortDir === 'asc' ? '↑' : '↓') : '↕';
+  });
+  const pageIds = rows.map(r => r.id);
+  $('#checkAll').checked = pageIds.length > 0 && pageIds.every(id => state.selected.has(id));
+  $('#checkAll').indeterminate = !$('#checkAll').checked && pageIds.some(id => state.selected.has(id));
+  $('#bulkbar').classList.toggle('show', state.selected.size > 0);
+  $('#bulkCount').textContent = `เลือก ${state.selected.size} รายการ`;
+  renderStats();
+}
+
+function renderPages(pages){
+  const p = state.page, list = [];
+  for (let i = 1; i <= pages; i++) if (i === 1 || i === pages || Math.abs(i - p) <= 1) list.push(i); else if (list[list.length-1] !== '…') list.push('…');
+  $('#pages').innerHTML =
+    `<button data-p="${p-1}" ${p===1?'disabled':''}>‹</button>` +
+    list.map(i => i === '…' ? '<button disabled>…</button>' : `<button data-p="${i}" class="${i===p?'cur':''}">${i}</button>`).join('') +
+    `<button data-p="${p+1}" ${p===pages?'disabled':''}>›</button>`;
+}
+
+function renderStats(){
+  const all = state.all;
+  const gpas = all.map(r => r.gpa).filter(g => g !== null && g !== undefined).map(Number);
+  $('#sTotal').textContent = all.length;
+  $('#sActive').textContent = all.filter(r => r.status === 'active').length;
+  $('#sGrad').textContent = all.filter(r => r.status === 'graduated').length;
+  $('#sGpa').textContent = gpas.length ? (gpas.reduce((a,b) => a+b, 0) / gpas.length).toFixed(2) : '–';
+
+  const bars = (el, counts) => {
+    const entries = Object.entries(counts).sort((a,b) => b[1] - a[1]);
+    const max = Math.max(1, ...entries.map(e => e[1]));
+    $(el).innerHTML = entries.length ? entries.map(([k,v]) =>
+      `<div class="bar"><div class="lbl"><span>${esc(k)}</span><b>${v}</b></div><div class="track"><div class="fill" style="width:${v/max*100}%"></div></div></div>`).join('')
+      : '<div class="hint">ไม่มีข้อมูล</div>';
+  };
+  const byMajor = {}, byYear = {};
+  all.forEach(r => {
+    const m = r.major || 'ไม่ระบุ'; byMajor[m] = (byMajor[m] || 0) + 1;
+    const y = r.year_level ? 'ปี ' + r.year_level : 'ไม่ระบุ'; byYear[y] = (byYear[y] || 0) + 1;
+  });
+  bars('#barMajor', byMajor); bars('#barYear', byYear);
+
+  const top = all.filter(r => r.gpa !== null && r.gpa !== undefined).sort((a,b) => b.gpa - a.gpa).slice(0,5);
+  $('#top5').innerHTML = top.length ? top.map((r,i) =>
+    `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)">
+       <span>${i+1}. <a href="#" data-act="view" data-id="${r.id}" style="color:inherit">${esc(r.name)}</a></span>
+       <span class="gpa hi">${fmtGpa(r.gpa)}</span></div>`).join('') : '<div class="hint">ไม่มีข้อมูล</div>';
+}
+
+/* ---------- Modal ---------- */
+function openModal(id){ $(id).classList.add('show'); }
+function closeModal(el){ (typeof el === 'string' ? $(el) : el).classList.remove('show'); }
+$$('.overlay').forEach(o => {
+  o.addEventListener('mousedown', e => { if (e.target === o) closeModal(o); });
+  o.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(o)));
+});
+
+function openForm(row){
+  state.editingId = row ? row.id : null;
+  $('#formTitle').textContent = row ? `แก้ไขข้อมูล: ${row.name}` : 'เพิ่มนักศึกษา';
+  const f = $('#form');
+  f.reset();
+  $$('#form .field').forEach(x => { x.classList.remove('err'); x.querySelector('.msg').textContent = ''; });
+  if (row) FIELDS.forEach(([k]) => { if (f.elements[k]) f.elements[k].value = row[k] ?? (k === 'status' ? 'active' : ''); });
+  if (row && row.gpa !== null && row.gpa !== undefined) f.elements.gpa.value = Number(row.gpa).toFixed(2);
+  openModal('#formModal');
+  setTimeout(() => $('#f_name').focus(), 50);
+}
+
+function validate(d){
+  const errs = {};
+  if (!d.name) errs.name = 'กรุณากรอกชื่อ-นามสกุล';
+  if (!d.email) errs.email = 'กรุณากรอกอีเมล';
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) errs.email = 'รูปแบบอีเมลไม่ถูกต้อง';
+  if (d.student_code && !/^[0-9A-Za-z-]{1,20}$/.test(d.student_code)) errs.student_code = 'ใช้ได้เฉพาะตัวเลข/ตัวอักษร';
+  if (d.phone && !/^[0-9+\- ]{6,20}$/.test(d.phone)) errs.phone = 'เบอร์โทรไม่ถูกต้อง';
+  if (d.gpa !== '' && !(Number(d.gpa) >= 0 && Number(d.gpa) <= 4)) errs.gpa = 'ต้องอยู่ระหว่าง 0.00–4.00';
+  const others = state.all.filter(r => r.id !== state.editingId);
+  if (d.email && others.some(r => (r.email || '').toLowerCase() === d.email.toLowerCase())) errs.email = 'อีเมลนี้มีอยู่แล้ว';
+  if (d.student_code && others.some(r => r.student_code === d.student_code)) errs.student_code = 'รหัสนี้มีอยู่แล้ว';
+  return errs;
+}
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target).entries());
+  Object.keys(d).forEach(k => d[k] = d[k].trim());
+  const errs = validate(d);
+  $$('#form .field').forEach(x => {
+    const name = x.querySelector('input,select').name;
+    x.classList.toggle('err', !!errs[name]); x.querySelector('.msg').textContent = errs[name] || '';
+  });
+  if (Object.keys(errs).length) { $(`#form [name="${Object.keys(errs)[0]}"]`).focus(); return; }
+
+  const btn = $('#saveBtn'); btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+  try {
+    if (state.editingId) {
+      const upd = await api(`${API}/${state.editingId}`, { method:'PUT', body: JSON.stringify(d) });
+      state.all = state.all.map(r => r.id === upd.id ? upd : r);
+      toast('แก้ไขข้อมูลเรียบร้อย', 'ok');
+    } else {
+      const created = await api(API, { method:'POST', body: JSON.stringify(d) });
+      state.all.unshift(created);
+      toast('เพิ่มนักศึกษาเรียบร้อย', 'ok');
+    }
+    closeModal('#formModal'); fillMajors(); render();
+  } catch (err) { toast(err.message, 'err'); }
+  finally { btn.disabled = false; btn.textContent = 'บันทึก'; }
+});
+
+function openView(row){
+  state.editingId = row.id;
+  $('#detail').innerHTML = [
+    ['รหัสนักศึกษา', esc(row.student_code || '–')], ['ชื่อ-นามสกุล', esc(row.name)],
+    ['อีเมล', `<a href="mailto:${esc(row.email)}">${esc(row.email)}</a>`],
+    ['เบอร์โทร', row.phone ? `<a href="tel:${esc(row.phone)}">${esc(row.phone)}</a>` : '–'],
+    ['สาขา', esc(row.major || '–')], ['ชั้นปี', row.year_level ?? '–'],
+    ['GPA', `<span class="gpa ${gpaClass(row.gpa)}">${fmtGpa(row.gpa)}</span>`],
+    ['สถานะ', `<span class="badge b-${esc(row.status)}">${STATUS[row.status] || esc(row.status)}</span>`],
+    ['สร้างเมื่อ', fmtDate(row.created_at)], ['แก้ไขล่าสุด', fmtDate(row.updated_at)]
+  ].map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  openModal('#viewModal');
+}
+$('#viewEdit').onclick = () => { const r = state.all.find(x => x.id === state.editingId); closeModal('#viewModal'); openForm(r); };
+$('#viewDelete').onclick = () => { const r = state.all.find(x => x.id === state.editingId); closeModal('#viewModal'); askDelete([r.id]); };
+
+let confirmAction = null;
+function askDelete(ids){
+  const names = ids.map(id => state.all.find(r => r.id === id)?.name).filter(Boolean);
+  $('#cTitle').textContent = ids.length > 1 ? `ลบ ${ids.length} รายการ?` : 'ลบข้อมูลนี้?';
+  $('#cBody').innerHTML = `<p style="margin:0 0 8px">ลบแล้วกู้คืนไม่ได้</p><div class="hint">${names.slice(0,5).map(esc).join('<br>')}${names.length > 5 ? `<br>และอีก ${names.length-5} รายการ` : ''}</div>`;
+  confirmAction = async () => {
+    try {
+      if (ids.length === 1) await api(`${API}/${ids[0]}`, { method:'DELETE' });
+      else await api(API, { method:'DELETE', body: JSON.stringify({ ids }) });
+      state.all = state.all.filter(r => !ids.includes(r.id));
+      ids.forEach(id => state.selected.delete(id));
+      toast(`ลบ ${ids.length} รายการแล้ว`, 'ok'); fillMajors(); render();
+    } catch (e) { toast(e.message, 'err'); }
+  };
+  openModal('#confirmModal');
+  setTimeout(() => $('#cOk').focus(), 50);
+}
+$('#cOk').onclick = async () => { const b = $('#cOk'); b.disabled = true; await confirmAction?.(); b.disabled = false; closeModal('#confirmModal'); };
+
+/* ---------- CSV ---------- */
+function toCSV(rows){
+  const q = v => { v = v ?? ''; v = String(v); return /[",\n]/.test(v) ? `"${v.replace(/"/g,'""')}"` : v; };
+  return '﻿' + [FIELDS.map(f => f[0]).join(','), ...rows.map(r => FIELDS.map(([k]) => q(r[k])).join(','))].join('\r\n');
+}
+function download(rows, name){
+  if (!rows.length) return toast('ไม่มีข้อมูลให้ส่งออก', 'err');
+  const blob = new Blob([toCSV(rows)], { type:'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(`ส่งออก ${rows.length} รายการ`, 'ok');
+}
+function parseCSV(text){
+  text = text.replace(/^﻿/, '');
+  const rows = []; let row = [], cur = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) { if (c === '"') { if (text[i+1] === '"') { cur += '"'; i++; } else inQ = false; } else cur += c; }
+    else if (c === '"') inQ = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i+1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += c;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(v => v.trim() !== ''));
+}
+function handleFile(file){
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const rows = parseCSV(reader.result);
+    const prev = $('#importPreview');
+    if (rows.length < 2) { prev.innerHTML = '<p style="color:var(--bad)">ไฟล์ไม่มีข้อมูล</p>'; return; }
+    const alias = {}; FIELDS.forEach(([k,label]) => { alias[k] = k; alias[label] = k; });
+    const head = rows[0].map(h => alias[h.trim()] || null);
+    if (!head.includes('name') || !head.includes('email')) { prev.innerHTML = '<p style="color:var(--bad)">ไม่พบคอลัมน์ name และ email ในแถวแรก</p>'; $('#importGo').disabled = true; return; }
+    state.importRows = rows.slice(1).map(r => { const o = {}; head.forEach((k,i) => { if (k) o[k] = (r[i] ?? '').trim(); }); return o; });
+    prev.innerHTML = `<p><b>${esc(file.name)}</b> — พบ ${state.importRows.length} แถว</p>
+      <div class="tablewrap"><table style="min-width:0"><thead><tr><th>ชื่อ</th><th>อีเมล</th><th>สาขา</th></tr></thead><tbody>
+      ${state.importRows.slice(0,5).map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td>${esc(r.major)}</td></tr>`).join('')}
+      </tbody></table></div>${state.importRows.length > 5 ? `<p class="hint">…และอีก ${state.importRows.length-5} แถว</p>` : ''}`;
+    $('#importGo').disabled = false;
+  };
+  reader.readAsText(file, 'utf-8');
+}
+$('#fileInput').onchange = e => handleFile(e.target.files[0]);
+const drop = $('#drop');
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
+$('#importGo').onclick = async () => {
+  const b = $('#importGo'); b.disabled = true; b.textContent = 'กำลังนำเข้า...';
+  try {
+    const r = await api(API, { method:'POST', body: JSON.stringify(state.importRows) });
+    toast(`นำเข้าสำเร็จ ${r.created} รายการ`, 'ok'); closeModal('#importModal'); load();
+  } catch (e) { toast(e.message, 'err'); b.disabled = false; }
+  finally { b.textContent = 'นำเข้า'; }
+};
+
+/* ---------- พิมพ์รายงาน ---------- */
+$('#printBtn').onclick = () => {
+  const rows = state.view;
+  const w = window.open('', '_blank');
+  if (!w) return toast('เบราว์เซอร์บล็อกหน้าต่างใหม่', 'err');
+  w.document.write(`<html><head><meta charset="utf-8"><title>รายงานนักศึกษา</title>
+    <style>body{font-family:'IBM Plex Sans Thai',sans-serif;padding:20px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #999;padding:6px}th{background:#eee}</style></head><body>
+    <h2>รายงานข้อมูลนักศึกษา</h2><p>พิมพ์เมื่อ ${new Date().toLocaleString('th-TH')} — ${rows.length} รายการ</p>
+    <table><tr>${FIELDS.map(f => `<th>${f[1]}</th>`).join('')}</tr>
+    ${rows.map(r => `<tr>${FIELDS.map(([k]) => `<td>${esc(k === 'status' ? STATUS[r[k]] : k === 'gpa' ? fmtGpa(r[k]) : r[k] ?? '')}</td>`).join('')}</tr>`).join('')}
+    </table></body></html>`);
+  w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+};
+
+/* ---------- Events ---------- */
+$('#addBtn').onclick = () => openForm(null);
+$('#reloadBtn').onclick = load;
+$('#exportBtn').onclick = () => download(state.view, `students-${new Date().toISOString().slice(0,10)}.csv`);
+$('#importBtn').onclick = () => { state.importRows = []; $('#importPreview').innerHTML = ''; $('#fileInput').value = ''; $('#importGo').disabled = true; openModal('#importModal'); };
+$('#q').addEventListener('input', debounce(() => { state.page = 1; render(); }, 150));
+['#fMajor','#fYear','#fStatus','#fGpa'].forEach(s => $(s).onchange = () => { state.page = 1; render(); });
+$('#clearFilters').onclick = () => { $('#q').value = ''; ['#fMajor','#fYear','#fStatus','#fGpa'].forEach(s => $(s).value = ''); state.page = 1; render(); };
+$('#pageSize').onchange = e => { state.size = Number(e.target.value); state.page = 1; render(); };
+$('#pages').onclick = e => { const p = e.target.dataset.p; if (p && !e.target.disabled) { state.page = Number(p); render(); } };
+$$('th.sort').forEach(th => th.onclick = () => {
+  const k = th.dataset.k;
+  if (state.sortKey === k) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+  else { state.sortKey = k; state.sortDir = 'asc'; }
+  render();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  e.preventDefault();
+  const row = state.all.find(r => r.id === Number(b.dataset.id)); if (!row) return;
+  if (b.dataset.act === 'view') openView(row);
+  if (b.dataset.act === 'edit') openForm(row);
+  if (b.dataset.act === 'del') askDelete([row.id]);
+});
+$('#tbody').addEventListener('change', e => {
+  if (!e.target.classList.contains('rowchk')) return;
+  const id = Number(e.target.dataset.id);
+  e.target.checked ? state.selected.add(id) : state.selected.delete(id); render();
+});
+$('#checkAll').onchange = e => {
+  const start = (state.page - 1) * state.size;
+  state.view.slice(start, start + state.size).forEach(r => e.target.checked ? state.selected.add(r.id) : state.selected.delete(r.id));
+  render();
+};
+$('#bulkClear').onclick = () => { state.selected.clear(); render(); };
+$('#bulkDelete').onclick = () => askDelete([...state.selected]);
+$('#bulkExport').onclick = () => download(state.all.filter(r => state.selected.has(r.id)), 'students-selected.csv');
+
+function setTheme(t){ document.documentElement.dataset.theme = t; store.set('crud.theme', t); }
+$('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
+document.addEventListener('keydown', e => {
+  const open = $('.overlay.show');
+  if (e.key === 'Escape' && open) return closeModal(open);
+  const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+  if (open || typing || e.ctrlKey || e.metaKey) return;
+  if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
+  if (e.key.toLowerCase() === 'n') { e.preventDefault(); openForm(null); }
+});
+
+/* ---------- เริ่มต้น ---------- */
+(function init(){
+  const prefersDark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+  setTheme(store.get('crud.theme', prefersDark ? 'dark' : 'light'));
+  const f = store.get('crud.filters', null);
+  if (f) {
+    $('#q').value = f.q || ''; $('#fYear').value = f.year || ''; $('#fStatus').value = f.status || ''; $('#fGpa').value = f.gpa || '';
+    state.size = f.size || 10; $('#pageSize').value = String(state.size);
+    state.sortKey = f.sortKey || 'id'; state.sortDir = f.sortDir || 'desc';
+    if (f.major) $('#fMajor').innerHTML += `<option selected>${esc(f.major)}</option>`;
+  }
+  load();
+})();
+</script>
+</body>
+</html>
